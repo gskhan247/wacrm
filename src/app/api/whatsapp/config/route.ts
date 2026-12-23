@@ -60,8 +60,13 @@ function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext)
     subcode: explained.subcode,
     fbtrace_id: explained.fbtraceId,
   })
+  // Quote Meta's own code/subcode/step in the visible text so a vague summary
+  // can't hide the real cause. Never includes the token.
+  const detail =
+    ` [Meta step=${explained.step}, code=${explained.code ?? 'n/a'}, subcode=${explained.subcode ?? 'n/a'}, ` +
+    `message="${explained.metaMessage}", trace=${explained.fbtraceId ?? 'n/a'}]`
   return NextResponse.json(
-    { error: explained.summary, meta: metaErrorPayload(explained) },
+    { error: explained.summary + detail, meta: metaErrorPayload(explained) },
     { status: explained.httpStatus },
   )
 }
