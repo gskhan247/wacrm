@@ -38,6 +38,17 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
 }
 
 /**
+ * Claude 5-generation models (Haiku 5.5, Sonnet 5.x, Opus 5.x) think by
+ * default and count that thinking toward `max_tokens`, with a default
+ * effort of `medium`. For short WhatsApp replies that can burn the whole
+ * cap before any text is written, so ask for low effort. Older models
+ * (e.g. Haiku 4.5) reject `output_config.effort`, so only send it here.
+ */
+export function usesLowEffort(model: string): boolean {
+  return /^claude-(haiku|sonnet|opus|fable)-5/.test(model)
+}
+
+/**
  * Call Anthropic's Messages endpoint with the caller's own key.
  * Returns the raw assistant text + token usage (handoff parsing happens
  * in `generateReply`).
@@ -59,6 +70,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
         system: systemPrompt,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages),
+        ...(usesLowEffort(model) ? { output_config: { effort: 'low' } } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
