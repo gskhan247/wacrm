@@ -14,6 +14,7 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  "push_subscriptions", // per-device alert tokens, not business data; cascade-deleted with the account
 ]);
 
 function accountScopedTables(): Set<string> {

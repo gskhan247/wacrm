@@ -5,6 +5,7 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { pushHandoff } from '@/lib/push/notify'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import {
@@ -183,6 +184,13 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+      // Urgent phone alert so the handoff isn't missed. Never throws.
+      await pushHandoff({
+        accountId,
+        conversationId,
+        contactId,
+        assignedAgentId: config.handoffAgentId,
+      })
       // The model may follow the sentinel with one short holding line in
       // the customer's language ("Gulsher will reply within a working
       // day"), so the customer isn't left in silence. Best-effort: the

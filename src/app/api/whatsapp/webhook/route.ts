@@ -1,4 +1,6 @@
 import { NextResponse, after } from 'next/server'
+import { pushInboundMessage } from '@/lib/push/notify'
+import type { ContentType } from '@/types'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
 import { markRegisteredFromInbound } from '@/lib/whatsapp/registration-from-inbound'
@@ -951,6 +953,22 @@ async function processMessage(
       },
     }).catch((err) => console.error('[automations] dispatch failed:', err))
   }
+
+  // Phone alert (Web Push). Awaited inside `after()` like the dispatches
+  // around it. No-op until VAPID keys are configured, skipped while the
+  // AI agent owns the thread, and it never throws.
+  await pushInboundMessage({
+    accountId,
+    conversationId: conversation.id,
+    contactId: contactRecord.id,
+    message: {
+      id: insertedRows[0].id,
+      conversation_id: conversation.id,
+      sender_type: 'customer',
+      content_type: contentType as ContentType,
+      content_text: contentText,
+    },
+  })
 
   // AI auto-reply. Runs only for plain-text inbound the deterministic
   // flow runner did NOT consume (flows win over the LLM), and only when
