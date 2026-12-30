@@ -157,6 +157,8 @@ export async function dispatchInboundToAiReply(
     })
 
     if (handoff || !text) {
+      // `text` here is whatever followed the [[HANDOFF]] sentinel (see
+      // `parseGeneration`) — empty when the model gave only the sentinel.
       // The model can't (or shouldn't) answer — stop auto-replying on
       // this thread and hand it to a human. We (a) pause the bot here
       // (sticky until re-enabled), (b) route the conversation to the
@@ -180,6 +182,29 @@ export async function dispatchInboundToAiReply(
           .update({ assigned_agent_id: config.handoffAgentId })
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
+      }
+      // The model may follow the sentinel with one short holding line in
+      // the customer's language ("Gulsher will reply within a working
+      // day"), so the customer isn't left in silence. Best-effort: the
+      // handoff above is already committed, and a failed send must not
+      // undo it. Skipped when the model gave no line or a newer inbound
+      // has arrived.
+      if (
+        text &&
+        !(inboundMessageId && (await hasNewerInbound(db, conversationId, inboundMessageId)))
+      ) {
+        try {
+          await engineSendText({
+            accountId,
+            userId: configOwnerUserId,
+            conversationId,
+            contactId,
+            text,
+            aiGenerated: true,
+          })
+        } catch (err) {
+          console.warn('[ai auto-reply] handoff holding message failed:', err)
+        }
       }
       return
     }

@@ -326,6 +326,23 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
   })
 
+  it('sends the holding line that follows the handoff sentinel', async () => {
+    h.generateReply.mockResolvedValue({
+      text: 'Gulsher will reply within one working day.',
+      handoff: true,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Gulsher will reply within one working day.',
+        aiGenerated: true,
+      }),
+    )
+    // A holding line does not consume an auto-reply slot.
+    expect(h.state.rpcCalls).toHaveLength(0)
+  })
+
   it('routes to the configured handoff agent on handoff', async () => {
     h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
