@@ -6,6 +6,7 @@ import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemedToaster } from "@/components/themed-toaster";
+import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -39,6 +40,12 @@ const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/icon" }],
+    apple: [{ url: "/pwa-icon/192" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "SolvIn CRM",
+    statusBarStyle: "default",
   },
   formatDetection: {
     email: false,
@@ -119,6 +126,7 @@ export default async function RootLayout({
           <ThemeProvider>
             {children}
             <ThemedToaster />
+            <RegisterServiceWorker />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>
